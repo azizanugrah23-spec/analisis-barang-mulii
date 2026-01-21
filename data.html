@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Analisis Data Barang</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #020617;
+            --text: #e5e7eb;
+            --accent: #38bdf8;
+            --danger: #ef4444;
+            --ok: #22c55e;
+        }
+
+        .light {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --accent: #2563eb;
+            --danger: #dc2626;
+            --ok: #16a34a;
+        }
+
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: var(--bg);
+            color: var(--text)
+        }
+
+        header {
+            padding: 16px;
+            background: linear-gradient(90deg, var(--accent), #22d3ee);
+            color: #000;
+            font-weight: bold
+        }
+
+        .container {
+            padding: 20px
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px
+        }
+
+        .card {
+            background: var(--card);
+            padding: 14px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, .2)
+        }
+
+        button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #000;
+            cursor: pointer
+        }
+
+        button:hover {
+            opacity: .85
+        }
+
+        .danger {
+            background: var(--danger);
+            color: #fff
+        }
+
+        input {
+            padding: 6px;
+            border-radius: 6px;
+            border: 1px solid #999
+        }
+
+        .table-wrap {
+            overflow-x: auto
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 10px
+        }
+
+        th,
+        td {
+            border: 1px solid #999;
+            padding: 6px;
+            text-align: center
+        }
+
+        th {
+            cursor: pointer
+        }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 12px;
+            opacity: .7
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .6);
+            align-items: center;
+            justify-content: center
+        }
+
+        .modal-content {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            min-width: 280px
+        }
+    </style>
+</head>
+
+<body>
+    <header>📦 Dashboard Analisis Data Barang</header>
+    <div class="container">
+
+        <div class="grid" id="summary"></div>
+
+        <div class="card">
+            <button onclick="toggleTheme()">🌗 Dark/Light</button>
+            <button onclick="exportCSV()">⬇ Export CSV</button>
+            <button onclick="openModal()">➕ Tambah Barang</button>
+            <input id="search" placeholder="Cari barang..." oninput="renderTable()">
+        </div>
+
+        <div class="card table-wrap">
+            <table id="table"></table>
+        </div>
+
+        <div class="footer">Versi demo – HTML + JavaScript (offline dashboard)</div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <h3>Tambah Barang</h3>
+            <input id="mNama" placeholder="Nama"><br><br>
+            <input id="mHarga" type="number" placeholder="Harga"><br><br>
+            <input id="mStok" type="number" placeholder="Stok"><br><br>
+            <button onclick="addBarang()">Simpan</button>
+            <button class="danger" onclick="closeModal()">Batal</button>
+        </div>
+    </div>
+
+    <script>
+        let barang = [
+            { nama: "Laptop", harga: 7500000, stok: 5 },
+            { nama: "Mouse", harga: 150000, stok: 25 },
+            { nama: "Keyboard", harga: 300000, stok: 15 },
+            { nama: "Monitor", harga: 2000000, stok: 7 },
+            { nama: "Printer", harga: 1800000, stok: 4 },
+            { nama: "Flashdisk", harga: 80000, stok: 50 },
+            { nama: "Headset", harga: 250000, stok: 12 },
+            { nama: "Webcam", harga: 450000, stok: 6 },
+            { nama: "Speaker", harga: 350000, stok: 10 },
+            { nama: "Router", harga: 600000, stok: 8 }
+        ];
+        let sortDir = 1;
+
+        function summary() {
+            const total = barang.reduce((a, b) => a + b.harga, 0);
+            const stokTotal = barang.reduce((a, b) => a + b.stok, 0);
+            const mahal = barang.reduce((a, b) => a.harga > b.harga ? a : b);
+            const murah = barang.reduce((a, b) => a.harga < b.harga ? a : b);
+            document.getElementById('summary').innerHTML = `
+  <div class='card'>💰 Total Harga<br><b>Rp ${total.toLocaleString()}</b></div>
+  <div class='card'>📦 Total Stok<br><b>${stokTotal}</b></div>
+  <div class='card'>⬆ Termahal<br><b>${mahal.nama}</b></div>
+  <div class='card'>⬇ Termurah<br><b>${murah.nama}</b></div>`;
+        }
+
+        function renderTable() {
+            const q = document.getElementById('search').value.toLowerCase();
+            let data = barang.filter(b => b.nama.toLowerCase().includes(q));
+            let html = `<tr><th onclick='sortHarga()'>Nama</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>`;
+            data.forEach((b, i) => {
+                const status = b.stok < 7 ? "⚠" : "✔";
+                html += `<tr><td>${b.nama}</td><td>Rp ${b.harga.toLocaleString()}</td><td>${b.stok} ${status}</td><td><button class='danger' onclick='hapus(${i})'>Hapus</button></td></tr>`;
+            });
+            document.getElementById('table').innerHTML = html;
+            summary();
+        }
+
+        function sortHarga() {
+            barang.sort((a, b) => (a.harga - b.harga) * sortDir);
+            sortDir *= -1;
+            renderTable();
+        }
+
+        function hapus(i) { if (confirm("Hapus data?")) { barang.splice(i, 1); renderTable(); } }
+
+        function openModal() { document.getElementById('modal').style.display = 'flex' }
+        function closeModal() { document.getElementById('modal').style.display = 'none' }
+        function addBarang() {
+            const n = mNama.value, h = +mHarga.value, s = +mStok.value;
+            if (!n || !h || !s) return alert('Lengkapi data');
+            barang.push({ nama: n, harga: h, stok: s });
+            closeModal(); renderTable();
+        }
+
+        function toggleTheme() { document.body.classList.toggle('light') }
+
+        function exportCSV() {
+            let csv = "Nama,Harga,Stok\n";
+            barang.forEach(b => csv += `${b.nama},${b.harga},${b.stok}\n`);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'data_barang.csv'; a.click();
+        }
+
+        renderTable();
+    </script>
+</body>
+
+</html>
